@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DossierRénov — Gestion & Relance de Dossiers Rénovation Énergétique</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Print styles for structured PDF export */
+        @media print {
+            body * { visibility: hidden; }
+            #print-section, #print-section * { visibility: visible; }
+            #print-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #ffffff !important;
+                padding: 16px;
+                display: block !important;
+            }
+            .no-print { display: none !important; }
+            @page { margin: 12mm; }
+        }
+
+        /* Animations */
+        @keyframes slideInUp {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter { animation: slideInUp 0.25s ease-out forwards; }
+        .dropzone-active {
+            border-color: #0d9488 !important;
+            background-color: #f0fdfa !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER PRINCIPAL ==================== -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('artisan')">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-600/20">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"/>
+                    </svg>
+                </div>
+                <div class="leading-tight">
+                    <span class="font-bold text-lg text-slate-900 tracking-tight">Dossier<span class="text-brand-600">Rénov</span></span>
+                    <span class="hidden md:inline-block ml-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100">0% commission</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                <button id="nav-artisan" onclick="switchView('artisan')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all bg-white text-slate-900 shadow-sm">Tableau de bord</button>
+                <button id="nav-client" onclick="openClientPreviewFromHeader()" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900">Vue Client</button>
+                <button id="nav-reminders" onclick="switchView('reminders')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900">Relances</button>
+                <button id="nav-rgpd" onclick="switchView('rgpd')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900">RGPD</button>
+                <button id="nav-settings" onclick="switchView('settings')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900">Paramètres</button>
+            </nav>
+
+            <!-- Primary CTA -->
+            <div class="flex items-center gap-2">
+                <button onclick="openClientPreviewFromHeader()" class="lg:hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+                    Vue Client
+                </button>
+                <button onclick="openNewDossierModal()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    <span class="hidden sm:inline">Nouveau dossier</span>
+                    <span class="sm:hidden">Nouveau</span>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Sub-navigation -->
+        <div class="lg:hidden flex items-center gap-1 px-4 pb-2.5 overflow-x-auto border-t border-slate-100 pt-2">
+            <button id="mnav-artisan" onclick="switchView('artisan')" class="px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-900 text-white">Tableau de bord</button>
+            <button id="mnav-client" onclick="openClientPreviewFromHeader()" class="px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-100 text-slate-600">Vue Client</button>
+            <button id="mnav-reminders" onclick="switchView('reminders')" class="px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-100 text-slate-600">Relances</button>
+            <button id="mnav-rgpd" onclick="switchView('rgpd')" class="px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-100 text-slate-600">RGPD</button>
+            <button id="mnav-settings" onclick="switchView('settings')" class="px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-100 text-slate-600">Paramètres</button>
+        </div>
+    </header>
+
+    <!-- ==================== VUE 1 : TABLEAU DE BORD ARTISAN ==================== -->
+    <main id="view-artisan" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 no-print">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Tableau de bord des dossiers</h1>
+                <p id="dashboard-subtitle" class="text-sm text-slate-500 mt-1">Collectez, vérifiez et exportez vos justificatifs MaPrimeRénov', CEE et Advenir.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Sauvegarde locale active</span>
+            </div>
+        </div>
+
+        <!-- Statistiques clés -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <span class="text-xs sm:text-sm font-medium text-slate-500">Total dossiers</span>
+                <p id="stat-total" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+                <p class="text-xs text-slate-400 mt-1">Enregistrés dans l'outil</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <span class="text-xs sm:text-sm font-medium text-slate-500">Dossiers complets</span>
+                <p id="stat-complete" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+                <p class="text-xs text-slate-400 mt-1">Toutes pièces validées</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <span class="text-xs sm:text-sm font-medium text-slate-500">En attente</span>
+                <p id="stat-pending" class="text-2xl sm:text-3xl font-bold text-blue-600 mt-1">0</p>
+                <p class="text-xs text-slate-400 mt-1">Aucun dépôt reçu</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <span class="text-xs sm:text-sm font-medium text-slate-500">Incomplets</span>
+                <p id="stat-incomplete" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+                <p class="text-xs text-slate-400 mt-1">Pièces manquantes / rejetées</p>
+            </div>
+        </div>
+
+        <!-- Filtres, recherche & tableau -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                    <div class="relative flex-1 max-w-md">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                        </svg>
+                        <input id="search-input" type="text" oninput="renderDossiersTable()" placeholder="Rechercher un client, une réf., un chantier..." class="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <select id="filter-dispositif" onchange="renderDossiersTable()" class="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                        <option value="all">Tous dispositifs</option>
+                        <option value="MaPrimeRénov'">MaPrimeRénov'</option>
+                        <option value="CEE">CEE</option>
+                        <option value="Advenir/IRVE">Advenir / IRVE</option>
+                        <option value="Rénovation globale">Rénovation globale</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                    <button onclick="setStatusFilter('all')" id="filter-all" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white whitespace-nowrap">Tous</button>
+                    <button onclick="setStatusFilter('incomplet')" id="filter-incomplet" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">Incomplets</button>
+                    <button onclick="setStatusFilter('attente')" id="filter-attente" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">En attente</button>
+                    <button onclick="setStatusFilter('complet')" id="filter-complet" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">Complets</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="px-5 py-3.5">Client / Chantier</th>
+                            <th class="px-5 py-3.5">Modèle & Statut</th>
+                            <th class="px-5 py-3.5">Avancement</th>
+                            <th class="px-5 py-3.5">État</th>
+                            <th class="px-5 py-3.5">Relances</th>
+                            <th class="px-5 py-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dossiers-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="hidden py-12 text-center text-sm text-slate-500">
+                Aucun dossier ne correspond à vos filtres actuels.
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== VUE 2 : VUE CLIENT (LIEN UNIQUE) ==================== -->
+    <main id="view-client" class="hidden flex-1 bg-slate-50 py-6 sm:py-10 px-4 no-print">
+        <div class="max-w-2xl mx-auto">
+            <div class="mb-5 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-amber-800 text-xs sm:text-sm">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse flex-shrink-0"></span>
+                    <span><strong>Vue Client simulée</strong> — accès par lien unique sans mot de passe.</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="client-switcher" onchange="selectClientDossier(this.value)" class="text-xs font-medium bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none max-w-[180px]"></select>
+                    <button onclick="switchView('artisan')" class="text-xs font-semibold bg-amber-800 hover:bg-amber-900 text-white px-3 py-1.5 rounded-lg whitespace-nowrap">Retour</button>
+                </div>
+            </div>
+
+            <div id="client-portal-content" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"></div>
+            <p class="text-center text-xs text-slate-400 mt-6">
+                Propulsé par <strong class="text-slate-600">DossierRénov</strong> • Formats acceptés : PDF, JPG, PNG (max 10 Mo)
+            </p>
+        </div>
+    </main>
+
+    <!-- ==================== VUE 3 : MOTEUR DE RELANCES ==================== -->
+    <main id="view-reminders" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 no-print">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Moteur de relances automatiques</h1>
+            <p class="text-sm text-slate-500 mt-1">Configurez vos délais de relance et consultez l'historique des envois simulés.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Configuration -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5 h-fit">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Relances automatiques</h2>
+                        <p class="text-xs text-slate-500">Activer l'envoi planifié</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input id="rem-enabled" type="checkbox" onchange="saveReminderSettings()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                    </label>
+                </div>
+
+                <div class="space-y-3 pt-2 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">1re relance (en jours)</label>
+                        <input id="rem-delay1" type="number" min="1" max="30" onchange="saveReminderSettings()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">2e relance (en jours)</label>
+                        <input id="rem-delay2" type="number" min="2" max="60" onchange="saveReminderSettings()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Canal par défaut</label>
+                        <select id="rem-channel" onchange="saveReminderSettings()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500">
+                            <option value="SMS + Email">SMS + Email</option>
+                            <option value="Email uniquement">Email uniquement</option>
+                            <option value="SMS uniquement">SMS uniquement</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="runBulkReminderSimulation()" class="w-full py-2.5 text-sm font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">
+                    Lancer une vague de relances
+                </button>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Note : sur un déploiement HTML statique (Vercel), les envois SMS/Email sont simulés et journalisés localement.
+                </p>
+            </div>
+
+            <!-- Historique global -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900">Historique des relances simulées</h2>
+                    <span id="rem-history-count" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700">0 envoi</span>
+                </div>
+                <div id="rem-history-list" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== VUE 4 : RGPD & DONNÉES ==================== -->
+    <main id="view-rgpd" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 no-print">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Conformité RGPD & Données locales</h1>
+            <p class="text-sm text-slate-500 mt-1">Transparence sur le traitement des justificatifs clients et contrôle total de vos données.</p>
+        </div>
+
+        <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <h2 class="text-base font-bold text-slate-900">Notice de confidentialité (Prototype local)</h2>
+                <div class="text-sm text-slate-600 space-y-3 leading-relaxed">
+                    <p><strong>1. Stockage local uniquement :</strong> Cette version autonome hébergée sur Vercel stocke vos dossiers, statuts, journaux d’audit et paramètres exclusivement dans le navigateur de cet appareil via <code>localStorage</code>. Aucune pièce d’identité ni avis d’imposition n’est transmis à un serveur tiers.</p>
+                    <p><strong>2. Finalité du traitement :</strong> Collecte et vérification administrative des pièces justificatives nécessaires au montage des dossiers d’aides à la rénovation énergétique (MaPrimeRénov’, CEE, Advenir/IRVE).</p>
+                    <p><strong>3. Durée de conservation recommandée :</strong> En production, les pièces sensibles (pièce d’identité, avis d’imposition) doivent être purgées automatiquement après clôture et paiement du dossier (ex. <strong>36 mois</strong> maximum selon vos obligations d’audit CEE).</p>
+                    <p><strong>4. Passage en production :</strong> Avant d’accueillir de vrais clients finaux, connectez un backend hébergé en UE avec authentification, chiffrement des fichiers (S3/R2), liens signés expirables et DPA.</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Durée de conservation configurée</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Affichée dans la notice client et les exports PDF.</p>
+                </div>
+                <select id="rgpd-retention" onchange="saveSettingsFromInputs()" class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none">
+                    <option value="12 mois">12 mois après clôture</option>
+                    <option value="24 mois">24 mois après clôture</option>
+                    <option value="36 mois">36 mois (recommandé CEE)</option>
+                </select>
+            </div>
+
+            <div class="bg-rose-50 rounded-2xl border border-rose-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-rose-900">Purge complète des données locales</h3>
+                    <p class="text-xs text-rose-700 mt-0.5">Supprime définitivement tous les dossiers, historiques et réglages stockés dans ce navigateur.</p>
+                </div>
+                <button onclick="openPurgeModal()" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-sm whitespace-nowrap transition-colors">
+                    Purger toutes les données
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== VUE 5 : PARAMÈTRES & SAUVEGARDE ==================== -->
+    <main id="view-settings" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 no-print">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Paramètres & Abonnement</h1>
+            <p class="text-sm text-slate-500 mt-1">Personnalisez votre entreprise, consultez votre forfait fixe et sauvegardez vos données en JSON.</p>
+        </div>
+
+        <div class="space-y-6">
+            <!-- Entreprise -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <h2 class="text-base font-bold text-slate-900">Informations de l'entreprise (affichées sur les exports PDF)</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nom commercial</label>
+                        <input id="set-company" type="text" oninput="saveSettingsFromInputs()" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">N° RGE / SIRET</label>
+                        <input id="set-siret" type="text" oninput="saveSettingsFromInputs()" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email de contact</label>
+                        <input id="set-email" type="email" oninput="saveSettingsFromInputs()" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Téléphone</label>
+                        <input id="set-phone" type="tel" oninput="saveSettingsFromInputs()" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulation Abonnement -->
+            <div class="bg-gradient-to-br from-brand-900 to-brand-700 text-white rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 bg-white/15 px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2">
+                        Forfait Artisan Pro • Actif (simulation)
+                    </div>
+                    <h2 class="text-xl font-bold">59 € HT / mois — 0% de commission</h2>
+                    <p class="text-xs text-brand-100 mt-1">Dossiers illimités, liens uniques clients, relances SMS/Email configurables et export PDF structuré.</p>
+                </div>
+                <div class="text-right flex-shrink-0">
+                    <span class="block text-xs text-brand-200">Prochaine échéance simulée</span>
+                    <span class="text-sm font-bold">19 janvier 2027</span>
+                </div>
+            </div>
+
+            <!-- Sauvegarde JSON -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Sauvegarde & Restauration (JSON)</h2>
+                <p class="text-xs text-slate-500 mb-4">Exportez vos dossiers pour les transférer vers un autre navigateur ou conserver une archive locale.</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="exportBackupJSON()" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-colors">
+                        Exporter la sauvegarde (.json)
+                    </button>
+                    <label class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 cursor-pointer transition-colors">
+                        Importer une sauvegarde (.json)
+                        <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(this)">
+                    </label>
+                    <button onclick="resetDemoData()" class="px-4 py-2.5 text-sm font-medium rounded-xl text-brand-700 hover:bg-brand-50 transition-colors">
+                        Restaurer les dossiers démo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODALE : CRÉATION GUIDÉE ==================== -->
+    <div id="modal-new-dossier" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Nouveau dossier chantier</h2>
+                    <p class="text-xs text-slate-500">Modèle métier et pièces ajustées automatiquement en 30 secondes.</p>
+                </div>
+                <button onclick="closeNewDossierModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="form-new-dossier" onsubmit="handleCreateDossier(event)" class="p-6 overflow-y-auto space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nom complet du client *</label>
+                    <input required id="input-name" type="text" placeholder="Ex: Laurent Moreau" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                        <input required id="input-email" type="email" placeholder="laurent.moreau@email.fr" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Téléphone (SMS) *</label>
+                        <input required id="input-phone" type="tel" placeholder="06 12 34 56 78" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Modèle / Dispositif *</label>
+                        <select id="input-dispositif" onchange="updateNewDossierPreview()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500">
+                            <option value="MaPrimeRénov'">MaPrimeRénov'</option>
+                            <option value="CEE">CEE</option>
+                            <option value="Advenir/IRVE">Advenir / IRVE</option>
+                            <option value="Rénovation globale">Rénovation globale</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Type de travaux *</label>
+                        <select id="input-work" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500">
+                            <option value="Pompe à chaleur">Pompe à chaleur</option>
+                            <option value="Panneaux solaires">Panneaux solaires</option>
+                            <option value="Isolation">Isolation</option>
+                            <option value="Borne IRVE">Borne IRVE</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Statut d'occupation du logement *</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="occupancy" value="Propriétaire" checked onchange="updateNewDossierPreview()" class="text-brand-600 focus:ring-brand-500">
+                            <span class="text-sm font-medium text-slate-800">Propriétaire</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="occupancy" value="Locataire" onchange="updateNewDossierPreview()" class="text-brand-600 focus:ring-brand-500">
+                            <span class="text-sm font-medium text-slate-800">Locataire</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Aperçu dynamique des pièces générées -->
+                <div class="bg-brand-50/70 border border-brand-200/70 rounded-2xl p-4">
+                    <div class="text-xs font-bold text-brand-900 mb-2">Pièces générées automatiquement pour ce profil :</div>
+                    <ul id="new-dossier-pieces-preview" class="space-y-1 text-xs text-brand-800"></ul>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNewDossierModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm">Créer le dossier</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE : DÉTAIL, AUDIT & VALIDATION ==================== -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div id="modal-detail-header" class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"></div>
+            <div id="modal-detail-body" class="p-6 overflow-y-auto space-y-5"></div>
+            <div id="modal-detail-footer" class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE : MOTIF DE REJET ==================== -->
+    <div id="modal-reject" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">Motif du rejet de la pièce</h3>
+            <p id="reject-piece-label" class="text-xs text-slate-500"></p>
+            <textarea id="reject-reason-input" rows="3" placeholder="Ex: Photo floue, document incomplet ou expiré..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-rose-500"></textarea>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="setQuickRejectReason('Photo floue ou illisible')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Photo floue</button>
+                <button type="button" onclick="setQuickRejectReason('Document incomplet (recto/verso manquant)')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Incomplet</button>
+                <button type="button" onclick="setQuickRejectReason('Date ou validité expirée')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Expiré</button>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeRejectModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+                <button onclick="confirmRejectPiece()" class="px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">Confirmer le rejet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE : CONFIRMATION PURGE RGPD ==================== -->
+    <div id="modal-purge" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <h3 class="text-lg font-bold text-rose-900">Confirmer la purge RGPD ?</h3>
+            <p class="text-sm text-slate-600">Tous les dossiers, pièces déposées simulées, historiques de relances et paramètres locaux seront effacés immédiatement.</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closePurgeModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+                <button onclick="executePurgeAll()" class="px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">Oui, tout purger</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ZONE D'IMPRESSION PDF ==================== -->
+    <div id="print-section" class="hidden"></div>
+
+    <!-- ==================== TOASTS ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+
+    <script>
+        // ==================== CONSTANTES & MODÈLES MÉTIER ====================
+        const STORAGE_KEY = 'dossierrenov_state_v2';
+        const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+        const ALLOWED_EXTS = ['.pdf', '.jpg', '.jpeg', '.png'];
+        const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 Mo
+
+        const MODELS = {
+            "MaPrimeRénov'": [
+                { id: 'cni', label: "Pièce d'identité (Recto/Verso)", required: true, desc: "CNI ou passeport en cours de validité" },
+                { id: 'avis', label: "Dernier avis d'imposition", required: true, desc: "Avec revenu fiscal de référence visible" },
+                { id: 'devis', label: "Devis signé par le client", required: true, desc: "Mention « Bon pour accord », daté et signé" },
+                { id: 'photo', label: "Photo de l'existant / compteur", required: true, desc: "Vue claire avant travaux" },
+                { id: 'facture', label: "Facture acquittée / Attestation", required: false, desc: "À fournir en fin de chantier" }
+            ],
+            "CEE": [
+                { id: 'cni', label: "Pièce d'identité", required: true, desc: "Justificatif du demandeur" },
+                { id: 'devis', label: "Devis CEE signé", required: true, desc: "Avec mention prime CEE" },
+                { id: 'attestation', label: "Attestation sur l'honneur", required: true, desc: "Signée après réalisation" },
+                { id: 'facture', label: "Facture détaillée", required: false, desc: "Précisant les critères techniques" }
+            ],
+            "Advenir/IRVE": [
+                { id: 'cni', label: "Pièce d'identité", required: true, desc: "Demandeur de la borne" },
+                { id: 'devis', label: "Devis borne IRVE signé", required: true, desc: "Installateur qualifié IRVE" },
+                { id: 'photo_elec', label: "Photo du tableau électrique", required: true, desc: "Tableau ouvert pour contrôle" },
+                { id: 'cg', label: "Carte grise véhicule électrique", required: false, desc: "Optionnel selon éligibilité" }
+            ],
+            "Rénovation globale": [
+                { id: 'cni', label: "Pièce d'identité (Recto/Verso)", required: true, desc: "Tous les co-propriétaires si applicable" },
+                { id: 'avis', label: "Dernier avis d'imposition", required: true, desc: "Foyer fiscal complet" },
+                { id: 'audit', label: "Audit énergétique réglementaire", required: true, desc: "Scénarios de gain énergétique" },
+                { id: 'devis', label: "Devis global signé", required: true, desc: "Ensemble du bouquet de travaux" },
+                { id: 'photo', label: "Photos avant travaux", required: false, desc: "Façades, toiture, chaufferie" }
+            ]
+        };
+
+        function buildPiecesForProfile(dispositif, occupancy) {
+            const base = (MODELS[dispositif] || MODELS["MaPrimeRénov'"]).map(p => ({
+                id: p.id,
+                label: p.label,
+                desc: p.desc,
+                required: p.required,
+                status: 'manquant',
+                fileName: null,
+                fileSize: null,
+                previewUrl: null,
+                rejectReason: null,
+                updatedAt: null
+            }));
+
+            if (occupancy === 'Locataire') {
+                base.push({
+                    id: 'autorisation_bailleur',
+                    label: "Autorisation écrite du propriétaire",
+                    desc: "Obligatoire pour les locataires réalisant des travaux",
+                    required: true,
+                    status: 'manquant',
+                    fileName: null,
+                    fileSize: null,
+                    previewUrl: null,
+                    rejectReason: null,
+                    updatedAt: null
+                });
+            }
+            return base;
+        }
+
+        function nowFR() {
+            const d = new Date();
+            return d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function createDefaultState() {
+            return {
+                settings: {
+                    company: "EcoRénov Solutions SARL",
+                    siret: "RGE E-123456 • SIRET 892 345 678 00012",
+                    email: "contact@ecorenov-demo.fr",
+                    phone: "04 68 00 12 34",
+                    retention: "36 mois"
+                },
+                remindersConfig: {
+                    enabled: true,
+                    delay1: 3,
+                    delay2: 7,
+                    channel: "SMS + Email"
+                },
+                reminderHistory: [
+                    { date: "19/12/2026 à 08:30", dossierId: "DR-2026-101", client: "Marc & Sophie Dubois", channel: "SMS + Email", note: "Relance J+3 (2 pièces manquantes)" },
+                    { date: "18/12/2026 à 14:15", dossierId: "DR-2026-103", client: "Claire Martin", channel: "SMS + Email", note: "Relance suite à rejet d'une pièce" }
+                ],
+                dossiers: [
+                    {
+                        id: "DR-2026-101",
+                        client: "Marc & Sophie Dubois",
+                        email: "m.dubois@orange.fr",
+                        phone: "06 45 89 12 34",
+                        dispositif: "MaPrimeRénov'",
+                        workType: "Pompe à chaleur",
+                        occupancy: "Propriétaire",
+                        createdAt: "16/12/2026 à 09:00",
+                        lastReminder: "19/12/2026 à 08:30",
+                        remindersCount: 1,
+                        pieces: [
+                            { id: 'cni', label: "Pièce d'identité (Recto/Verso)", desc: "CNI ou passeport en cours de validité", required: true, status: 'valide', fileName: 'cni_dubois.pdf', fileSize: '1.2 Mo', previewUrl: null, rejectReason: null, updatedAt: '16/12/2026 à 11:20' },
+                            { id: 'avis', label: "Dernier avis d'imposition", desc: "Avec revenu fiscal de référence visible", required: true, status: 'depose', fileName: 'avis_impots_2025.pdf', fileSize: '840 Ko', previewUrl: null, rejectReason: null, updatedAt: '18/12/2026 à 16:05' },
+                            { id: 'devis', label: "Devis signé par le client", desc: "Mention « Bon pour accord », daté et signé", required: true, status: 'manquant', fileName: null, fileSize: null, previewUrl: null, rejectReason: null, updatedAt: null },
+                            { id: 'photo', label: "Photo de l'existant / compteur", desc: "Vue claire avant travaux", required: true, status: 'manquant', fileName: null, fileSize: null, previewUrl: null, rejectReason: null, updatedAt: null },
+                            { id: 'facture', label: "Facture acquittée / Attestation", desc: "À fournir en fin de chantier", required: false, status: 'manquant', fileName: null, fileSize: null, previewUrl: null, rejectReason: null, updatedAt: null }
+                        ],
+                        audit: [
+                            { date: "19/12/2026 à 08:30", action: "Relance", detail: "Relance SMS + Email envoyée (pièces restantes)." },
+                            { date: "18/12/2026 à 16:05", action: "Dépôt client", detail: "avis_impots_2025.pdf déposé sur « Dernier avis d'imposition »." },
+                            { date: "16/12/2026 à 14:10", action: "Validation", detail: "Pièce « Pièce d'identité (Recto/Verso) » validée par l'artisan." },
+                            { date: "16/12/2026 à 09:00", action: "Création", detail: "Dossier MaPrimeRénov' créé (Propriétaire)." }
+                        ]
+                    },
+                    {
+                        id: "DR-2026-102",
+                        client: "Jean-Baptiste Lefèvre",
+                        email: "jb.lefevre@gmail.com",
+                        phone: "06 78 22 90 11",
+                        dispositif: "CEE",
+                        workType: "Panneaux solaires",
+                        occupancy: "Propriétaire",
+                        createdAt: "12/12/2026 à 10:15",
+                        lastReminder: "Jamais",
+                        remindersCount: 0,
+                        pieces: [
+                            { id: 'cni', label: "Pièce d'identité", desc: "Justificatif du demandeur", required: true, status: 'valide', fileName: 'passeport_lefevre.pdf', fileSize: '950 Ko', previewUrl: null, rejectReason: null, updatedAt: '12/12/2026 à 11:00' },
+                            { id: 'devis', label: "Devis CEE signé", desc: "Avec mention prime CEE", required: true, status: 'valide', fileName: 'devis_solaire_signe.pdf', fileSize: '1.4 Mo', previewUrl: null, rejectReason: null, updatedAt: '13/12/2026 à 09:30' },
+                            { id: 'attestation', label: "Attestation sur l'honneur", desc: "Signée après réalisation", required: true, status: 'valide', fileName: 'attestation_cee.pdf', fileSize: '420 Ko', previewUrl: null, rejectReason: null, updatedAt: '14/12/2026 à 15:40' },
+                            { id: 'facture', label: "Facture détaillée", desc: "Précisant les critères techniques", required: false, status: 'valide', fileName: 'facture_solaire.pdf', fileSize: '610 Ko', previewUrl: null, rejectReason: null, updatedAt: '15/12/2026 à 10:20' }
+                        ],
+                        audit: [
+                            { date: "15/12/2026 à 11:00", action: "Validation", detail: "Dossier complet validé à 100%." },
+                            { date: "12/12/2026 à 10:15", action: "Création", detail: "Dossier CEE créé (Propriétaire)." }
+                        ]
+                    },
+                    {
+                        id: "DR-2026-103",
+                        client: "Claire Martin",
+                        email: "claire.martin34@free.fr",
+                        phone: "06 11 54 33 79",
+                        dispositif: "Advenir/IRVE",
+                        workType: "Borne IRVE",
+                        occupancy: "Locataire",
+                        createdAt: "10/12/2026 à 17:00",
+                        lastReminder: "18/12/2026 à 14:15",
+                        remindersCount: 1,
+                        pieces: [
+                            { id: 'cni', label: "Pièce d'identité", desc: "Demandeur de la borne", required: true, status: 'valide', fileName: 'cni_martin.jpg', fileSize: '2.1 Mo', previewUrl: null, rejectReason: null, updatedAt: '11/12/2026 à 09:12' },
+                            { id: 'devis', label: "Devis borne IRVE signé", desc: "Installateur qualifié IRVE", required: true, status: 'manquant', fileName: null, fileSize: null, previewUrl: null, rejectReason: null, updatedAt: null },
+                            { id: 'photo_elec', label: "Photo du tableau électrique", desc: "Tableau ouvert pour contrôle", required: true, status: 'rejete', fileName: 'tableau_flou.jpg', fileSize: '1.8 Mo', previewUrl: null, rejectReason: "Photo floue ou illisible", updatedAt: '17/12/2026 à 10:05' },
+                            { id: 'cg', label: "Carte grise véhicule électrique", desc: "Optionnel selon éligibilité", required: false, status: 'manquant', fileName: null, fileSize: null, previewUrl: null, rejectReason: null, updatedAt: null },
+                            { id: 'autorisation_bailleur', label: "Autorisation écrite du propriétaire", desc: "Obligatoire pour les locataires réalisant des travaux", required: true, status: 'manquant', fileName: null, fileSize: null, previewUrl: null, rejectReason: null, updatedAt: null }
+                        ],
+                        audit: [
+                            { date: "18/12/2026 à 14:15", action: "Relance", detail: "Relance suite au rejet de « Photo du tableau électrique »." },
+                            { date: "17/12/2026 à 10:30", action: "Rejet", detail: "Pièce « Photo du tableau électrique » rejetée : Photo floue ou illisible." },
+                            { date: "10/12/2026 à 17:00", action: "Création", detail: "Dossier Advenir/IRVE créé (Locataire — autorisation bailleur ajoutée)." }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        let state = loadState();
+        let currentStatusFilter = 'all';
+        let activeDetailId = null;
+        let activeClientId = state.dossiers[0]?.id || null;
+        let pendingReject = { dossierId: null, pieceId: null };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) { console.warn("Impossible de lire localStorage", e); }
+            return createDefaultState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                showToast("Espace de stockage local saturé (fichiers volumineux).", "warning");
+            }
+        }
+
+        // ==================== UTILITAIRES ====================
+        function getDossierStats(d) {
+            const requiredPieces = d.pieces.filter(p => p.required);
+            const totalReq = requiredPieces.length;
+            const validatedReq = requiredPieces.filter(p => p.status === 'valide').length;
+            const depositedOrValReq = requiredPieces.filter(p => p.status === 'valide' || p.status === 'depose').length;
+            const percent = totalReq === 0 ? 100 : Math.round((depositedOrValReq / totalReq) * 100);
+
+            const anyActivity = d.pieces.some(p => p.status === 'depose' || p.status === 'valide' || p.status === 'rejete');
+            let status = 'attente';
+            let statusLabel = 'En attente';
+            if (validatedReq === totalReq && totalReq > 0) {
+                status = 'complet';
+                statusLabel = 'Complet';
+            } else if (anyActivity) {
+                status = 'incomplet';
+                statusLabel = 'Incomplet';
+            }
+            return { totalReq, validatedReq, depositedOrValReq, percent, status, statusLabel };
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 Ko';
+            if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' Ko';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' Mo';
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                info: 'bg-brand-700 text-white border-brand-600',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-medium toast-enter ${styles[type] || styles.success}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3400);
+        }
+
+        function copyToClipboard(text, msg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg, 'info');
+            } catch (e) {
+                showToast("Copie impossible sur ce navigateur.", 'warning');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function addAudit(dossier, action, detail) {
+            dossier.audit.unshift({ date: nowFR(), action, detail });
+        }
+
+        // ==================== NAVIGATION ====================
+        const VIEWS = ['artisan', 'client', 'reminders', 'rgpd', 'settings'];
+        function switchView(view) {
+            VIEWS.forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+                const nav = document.getElementById(`nav-${v}`);
+                if (nav) {
+                    nav.className = v === view
+                        ? 'px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all bg-white text-slate-900 shadow-sm'
+                        : 'px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900';
+                }
+                const mnav = document.getElementById(`mnav-${v}`);
+                if (mnav) {
+                    mnav.className = v === view
+                        ? 'px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-900 text-white'
+                        : 'px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap bg-slate-100 text-slate-600';
+                }
+            });
+
+            if (view === 'artisan') renderDashboard();
+            if (view === 'client') { renderClientSwitcher(); renderClientPortal(); }
+            if (view === 'reminders') renderRemindersView();
+            if (view === 'rgpd') document.getElementById('rgpd-retention').value = state.settings.retention;
+            if (view === 'settings') loadSettingsInputs();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openClientPreviewFromHeader() {
+            if (!state.dossiers.length) {
+                showToast("Créez d'abord un dossier pour tester la Vue Client.", 'warning');
+                return;
+            }
+            if (!state.dossiers.find(d => d.id === activeClientId)) {
+                activeClientId = state.dossiers[0].id;
+            }
+            switchView('client');
+        }
+
+        function openClientPreviewFor(id) {
+            activeClientId = id;
+            closeDetailModal();
+            switchView('client');
+        }
+
+        // ==================== TABLEAU DE BORD ====================
+        function renderDashboard() {
+            document.getElementById('dashboard-subtitle').textContent = `${state.settings.company} — Collectez, vérifiez et exportez vos justificatifs.`;
+            let total = state.dossiers.length, complete = 0, pending = 0, incomplete = 0;
+            state.dossiers.forEach(d => {
+                const st = getDossierStats(d);
+                if (st.status === 'complet') complete++;
+                else if (st.status === 'attente') pending++;
+                else incomplete++;
+            });
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-complete').textContent = complete;
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-incomplete').textContent = incomplete;
+            renderDossiersTable();
+        }
+
+        function setStatusFilter(filter) {
+            currentStatusFilter = filter;
+            document.querySelectorAll('.status-filter-btn').forEach(btn => {
+                btn.className = 'status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+            });
+            document.getElementById(`filter-${filter}`).className = 'status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white whitespace-nowrap';
+            renderDossiersTable();
+        }
+
+        function renderDossiersTable() {
+            const tbody = document.getElementById('dossiers-tbody');
+            const empty = document.getElementById('empty-state');
+            const q = document.getElementById('search-input').value.toLowerCase().trim();
+            const disp = document.getElementById('filter-dispositif').value;
+
+            const filtered = state.dossiers.filter(d => {
+                const st = getDossierStats(d);
+                const matchStatus = currentStatusFilter === 'all' || st.status === currentStatusFilter;
+                const matchDisp = disp === 'all' || d.dispositif === disp;
+                const matchQ = !q || d.client.toLowerCase().includes(q) || d.id.toLowerCase().includes(q) || d.workType.toLowerCase().includes(q);
+                return matchStatus && matchDisp && matchQ;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(d => {
+                const st = getDossierStats(d);
+                const badgeClass =
+                    st.status === 'complet' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                    st.status === 'incomplet' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                    'bg-blue-50 text-blue-700 border-blue-200';
+                const barColor =
+                    st.status === 'complet' ? 'bg-emerald-500' :
+                    st.percent > 0 ? 'bg-brand-600' : 'bg-slate-300';
+
+                return `
+                    <tr class="hover:bg-slate-50/70 transition-colors">
+                        <td class="px-5 py-4">
+                            <div class="font-semibold text-slate-900">${d.client}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${d.id} • ${d.workType}</div>
+                        </td>
+                        <td class="px-5 py-4">
+                            <span class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200">${d.dispositif}</span>
+                            <div class="text-[11px] text-slate-500 mt-1">${d.occupancy}</div>
+                        </td>
+                        <td class="px-5 py-4 min-w-[140px]">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-slate-700">${st.depositedOrValReq}/${st.totalReq} oblig.</span>
+                                <span class="text-slate-400">${st.percent}%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${barColor} rounded-full transition-all" style="width:${st.percent}%"></div>
+                            </div>
+                        </td>
+                        <td class="px-5 py-4">
+                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeClass}">${st.statusLabel}</span>
+                        </td>
+                        <td class="px-5 py-4 text-xs text-slate-600">
+                            <div>${d.lastReminder}</div>
+                            <div class="text-[11px] text-slate-400">${d.remindersCount} envoyée(s)</div>
+                        </td>
+                        <td class="px-5 py-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openDetailModal('${d.id}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200/60">Gérer</button>
+                                <button onclick="sendReminder('${d.id}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Relancer</button>
+                                <button onclick="exportPDF('${d.id}')" title="Exporter en PDF" class="p-1.5 rounded-lg bg-white text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-slate-200">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== CRÉATION GUIDÉE ====================
+        function openNewDossierModal() {
+            document.getElementById('modal-new-dossier').classList.remove('hidden');
+            updateNewDossierPreview();
+        }
+        function closeNewDossierModal() {
+            document.getElementById('modal-new-dossier').classList.add('hidden');
+            document.getElementById('form-new-dossier').reset();
+        }
+        function updateNewDossierPreview() {
+            const disp = document.getElementById('input-dispositif').value;
+            const occ = document.querySelector('input[name="occupancy"]:checked')?.value || 'Propriétaire';
+            const list = buildPiecesForProfile(disp, occ);
+            document.getElementById('new-dossier-pieces-preview').innerHTML = list.map(p =>
+                `<li class="flex items-center justify-between gap-2">
+                    <span>• ${p.label}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${p.required ? 'bg-brand-100 text-brand-900' : 'bg-white text-slate-500 border border-slate-200'}">${p.required ? 'Obligatoire' : 'Optionnel'}</span>
+                </li>`
+            ).join('');
+        }
+        function handleCreateDossier(e) {
+            e.preventDefault();
+            const client = document.getElementById('input-name').value.trim();
+            const email = document.getElementById('input-email').value.trim();
+            const phone = document.getElementById('input-phone').value.trim();
+            const dispositif = document.getElementById('input-dispositif').value;
+            const workType = document.getElementById('input-work').value;
+            const occupancy = document.querySelector('input[name="occupancy"]:checked').value;
+
+            const num = 101 + state.dossiers.length + Math.floor(Math.random() * 20);
+            const id = `DR-2026-${num}`;
+            const now = nowFR();
+            const newDossier = {
+                id,
+                client,
+                email,
+                phone,
+                dispositif,
+                workType,
+                occupancy,
+                createdAt: now,
+                lastReminder: 'Jamais',
+                remindersCount: 0,
+                pieces: buildPiecesForProfile(dispositif, occupancy),
+                audit: [{ date: now, action: "Création", detail: `Dossier ${dispositif} créé (${occupancy}, ${workType}).` }]
+            };
+            state.dossiers.unshift(newDossier);
+            activeClientId = id;
+            saveState();
+            closeNewDossierModal();
+            renderDashboard();
+            showToast(`Dossier ${id} créé pour ${client} !`, 'success');
+        }
+
+        // ==================== GESTION DÉTAILLÉE & AUDIT ====================
+        function openDetailModal(id) {
+            activeDetailId = id;
+            const d = state.dossiers.find(x => x.id === id);
+            if (!d) return;
+            const st = getDossierStats(d);
+            const clientLink = `https://app.dossierrenov.fr/depot/${d.id.toLowerCase()}`;
+
+            document.getElementById('modal-detail-header').innerHTML = `
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-lg font-bold text-slate-900">${d.client}</h2>
+                        <span class="text-xs font-mono text-slate-400">${d.id}</span>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${d.occupancy}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${d.dispositif} • ${d.workType} • ${d.email} • ${d.phone}</p>
+                </div>
+                <button onclick="closeDetailModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            `;
+
+            const piecesHtml = d.pieces.map(p => {
+                const badge =
+                    p.status === 'valide' ? `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Validée</span>` :
+                    p.status === 'depose' ? `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200">À vérifier</span>` :
+                    p.status === 'rejete' ? `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200">Rejetée</span>` :
+                    `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">Manquante</span>`;
+
+                const preview = p.previewUrl
+                    ? `<img src="${p.previewUrl}" alt="${p.fileName}" class="w-16 h-16 object-cover rounded-lg border border-slate-200 mt-2">`
+                    : '';
+
+                return `
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-semibold text-slate-900">${p.label}</span>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.required ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'}">${p.required ? 'Obligatoire' : 'Optionnel'}</span>
+                                ${badge}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-1">
+                                ${p.fileName ? `📎 <strong class="text-slate-700">${p.fileName}</strong> (${p.fileSize || '—'}) • ${p.updatedAt}` : 'Aucun fichier déposé'}
+                            </div>
+                            ${p.rejectReason ? `<div class="text-xs text-rose-600 mt-1 font-medium">Motif du rejet : ${p.rejectReason}</div>` : ''}
+                            ${preview}
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            ${p.fileName && p.status !== 'valide' ? `<button onclick="validatePiece('${d.id}','${p.id}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">Valider</button>` : ''}
+                            ${p.fileName && p.status !== 'rejete' ? `<button onclick="openRejectModal('${d.id}','${p.id}','${p.label.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">Rejeter</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const auditHtml = d.audit.map(a => `
+                <div class="flex items-start gap-3 text-xs py-2 border-b border-slate-100 last:border-0">
+                    <span class="font-mono text-[11px] text-slate-400 whitespace-nowrap">${a.date}</span>
+                    <div>
+                        <span class="font-semibold text-slate-800">${a.action} :</span>
+                        <span class="text-slate-600">${a.detail}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('modal-detail-body').innerHTML = `
+                <div class="bg-brand-50/70 border border-brand-200/70 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-brand-900">Lien unique client (simulé)</span>
+                        <button onclick="openClientPreviewFor('${d.id}')" class="text-xs font-semibold text-brand-700 hover:underline">Ouvrir la Vue Client →</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input readonly value="${clientLink}" class="flex-1 text-xs font-mono bg-white border border-brand-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none">
+                        <button onclick="copyToClipboard('${clientLink}', 'Lien unique copié !')" class="px-3.5 py-2 text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl">Copier</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                        <span>Progression (pièces obligatoires)</span>
+                        <span>${st.depositedOrValReq}/${st.totalReq} déposées • ${st.validatedReq} validées (${st.percent}%)</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-brand-600 rounded-full" style="width:${st.percent}%"></div>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Pièces justificatives</h3>
+                    ${piecesHtml}
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Piste d'audit horodatée</h3>
+                    <div class="max-h-40 overflow-y-auto">${auditHtml}</div>
+                </div>
+            `;
+
+            document.getElementById('modal-detail-footer').innerHTML = `
+                <button onclick="sendReminder('${d.id}')" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300">
+                    Envoyer une relance (${d.remindersCount})
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportPDF('${d.id}')" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white">
+                        Exporter PDF structuré
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('modal-detail').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('modal-detail').classList.add('hidden');
+            activeDetailId = null;
+        }
+
+        function validatePiece(dossierId, pieceId) {
+            const d = state.dossiers.find(x => x.id === dossierId);
+            const p = d?.pieces.find(x => x.id === pieceId);
+            if (!p) return;
+            p.status = 'valide';
+            p.rejectReason = null;
+            addAudit(d, "Validation", `Pièce « ${p.label} » validée.`);
+            saveState();
+            renderDashboard();
+            openDetailModal(dossierId);
+            showToast(`« ${p.label} » validée.`, 'success');
+        }
+
+        function openRejectModal(dossierId, pieceId, label) {
+            pendingReject = { dossierId, pieceId };
+            document.getElementById('reject-piece-label').textContent = `Pièce concernée : ${label}`;
+            document.getElementById('reject-reason-input').value = '';
+            document.getElementById('modal-reject').classList.remove('hidden');
+        }
+        function closeRejectModal() {
+            document.getElementById('modal-reject').classList.add('hidden');
+            pendingReject = { dossierId: null, pieceId: null };
+        }
+        function setQuickRejectReason(txt) {
+            document.getElementById('reject-reason-input').value = txt;
+        }
+        function confirmRejectPiece() {
+            const reason = document.getElementById('reject-reason-input').value.trim() || "Document non conforme";
+            const { dossierId, pieceId } = pendingReject;
+            const d = state.dossiers.find(x => x.id === dossierId);
+            const p = d?.pieces.find(x => x.id === pieceId);
+            if (!p) return;
+            p.status = 'rejete';
+            p.rejectReason = reason;
+            addAudit(d, "Rejet", `Pièce « ${p.label} » rejetée : ${reason}.`);
+            saveState();
+            closeRejectModal();
+            renderDashboard();
+            openDetailModal(dossierId);
+            showToast(`Pièce rejetée avec motif.`, 'warning');
+        }
+
+        // ==================== VUE CLIENT (DÉPÔT + CONTRÔLES) ====================
+        function renderClientSwitcher() {
+            const sel = document.getElementById('client-switcher');
+            sel.innerHTML = state.dossiers.map(d =>
+                `<option value="${d.id}" ${d.id === activeClientId ? 'selected' : ''}>${d.client} (${d.dispositif})</option>`
+            ).join('');
+        }
+        function selectClientDossier(id) {
+            activeClientId = id;
+            renderClientPortal();
+        }
+        function renderClientPortal() {
+            const d = state.dossiers.find(x => x.id === activeClientId);
+            if (!d) return;
+            const st = getDossierStats(d);
+
+            const cards = d.pieces.map(p => {
+                const isUploaded = p.status === 'valide' || p.status === 'depose';
+                const isRejected = p.status === 'rejete';
+                return `
+                    <div class="p-4 rounded-2xl border ${isRejected ? 'border-rose-300 bg-rose-50/40' : isUploaded ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-white'} transition-all"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event,'${d.id}','${p.id}')">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="text-sm font-bold text-slate-900">${p.label}</h4>
+                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.required ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'}">${p.required ? 'Obligatoire' : 'Optionnel'}</span>
+                                    ${p.status === 'valide' ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">Validée ✓</span>` : ''}
+                                    ${p.status === 'depose' ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-100 text-blue-800">Reçue</span>` : ''}
+                                    ${isRejected ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800">À renvoyer</span>` : ''}
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">${isRejected ? `<strong class="text-rose-700">Motif : ${p.rejectReason}</strong>` : p.desc}</p>
+                            </div>
+                        </div>
+
+                        ${isUploaded ? `
+                            <div class="mt-3 flex items-center justify-between bg-white border border-emerald-200 rounded-xl px-3 py-2 text-xs">
+                                <span class="text-emerald-800 font-medium truncate">📎 ${p.fileName} (${p.fileSize || '—'})</span>
+                                <span class="text-slate-400 ml-2 whitespace-nowrap">${p.updatedAt}</span>
+                            </div>
+                        ` : `
+                            <label class="mt-3 flex flex-col items-center justify-center w-full py-4 px-3 border-2 border-dashed border-slate-300 hover:border-brand-500 hover:bg-brand-50/40 rounded-xl cursor-pointer transition-colors">
+                                <svg class="w-6 h-6 text-brand-600 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+                                <span class="text-xs font-semibold text-slate-700">Cliquez ou glissez un fichier ici</span>
+                                <span class="text-[11px] text-slate-400 mt-0.5">PDF, JPG, PNG • 10 Mo maximum</span>
+                                <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="handleClientFile(this.files[0],'${d.id}','${p.id}')">
+                            </label>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('client-portal-content').innerHTML = `
+                <div class="bg-brand-600 text-white p-6 sm:p-8">
+                    <div class="inline-flex items-center gap-1.5 bg-white/15 px-2.5 py-1 rounded-full text-xs font-medium mb-3">
+                        <span>${d.id}</span> • <span>${d.dispositif}</span> • <span>${d.occupancy}</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold">Bonjour ${d.client},</h1>
+                    <p class="text-sm text-brand-50 mt-1">Déposez vos justificatifs pour votre chantier <strong>${d.workType}</strong>.</p>
+                    <div class="mt-5">
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span>Pièces obligatoires transmises</span>
+                            <span>${st.depositedOrValReq}/${st.totalReq} (${st.percent}%)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-brand-900/30 rounded-full overflow-hidden">
+                            <div class="h-full bg-white rounded-full transition-all" style="width:${st.percent}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-5 sm:p-8 space-y-4">
+                    ${cards}
+                </div>
+            `;
+        }
+
+        function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dropzone-active'); }
+        function handleDragLeave(e) { e.currentTarget.classList.remove('dropzone-active'); }
+        function handleDrop(e, dossierId, pieceId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dropzone-active');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleClientFile(e.dataTransfer.files[0], dossierId, pieceId);
+            }
+        }
+        function handleClientFile(file, dossierId, pieceId) {
+            if (!file) return;
+            const ext = '.' + file.name.split('.').pop().toLowerCase();
+            if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXTS.includes(ext)) {
+                showToast("Format non accepté. Utilisez PDF, JPG ou PNG.", 'error');
+                return;
+            }
+            if (file.size > MAX_FILE_BYTES) {
+                showToast("Fichier trop volumineux (max 10 Mo).", 'error');
+                return;
+            }
+
+            const d = state.dossiers.find(x => x.id === dossierId);
+            const p = d?.pieces.find(x => x.id === pieceId);
+            if (!p) return;
+
+            const finalize = (previewUrl) => {
+                p.status = 'depose';
+                p.fileName = file.name;
+                p.fileSize = formatBytes(file.size);
+                p.previewUrl = previewUrl;
+                p.rejectReason = null;
+                p.updatedAt = nowFR();
+                addAudit(d, "Dépôt client", `${file.name} (${p.fileSize}) déposé sur « ${p.label} ».`);
+                saveState();
+                renderClientPortal();
+                renderDashboard();
+                showToast(`Fichier « ${file.name} » déposé et synchronisé !`, 'success');
+            };
+
+            if (file.type.startsWith('image/') && file.size < 1.5 * 1024 * 1024) {
+                const reader = new FileReader();
+                reader.onload = ev => finalize(ev.target.result);
+                reader.readAsDataURL(file);
+            } else {
+                finalize(null);
+            }
+        }
+
+        // ==================== MOTEUR DE RELANCES ====================
+        function renderRemindersView() {
+            const c = state.remindersConfig;
+            document.getElementById('rem-enabled').checked = c.enabled;
+            document.getElementById('rem-delay1').value = c.delay1;
+            document.getElementById('rem-delay2').value = c.delay2;
+            document.getElementById('rem-channel').value = c.channel;
+
+            document.getElementById('rem-history-count').textContent = `${state.reminderHistory.length} envoi(s)`;
+            const list = document.getElementById('rem-history-list');
+            if (!state.reminderHistory.length) {
+                list.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Aucune relance enregistrée.</div>`;
+                return;
+            }
+            list.innerHTML = state.reminderHistory.map(h => `
+                <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span class="font-bold text-slate-900">${h.client}</span>
+                        <span class="text-slate-400 ml-1">${h.dossierId}</span>
+                        <div class="text-slate-600 mt-0.5">${h.note}</div>
+                    </div>
+                    <div class="text-left sm:text-right whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold border border-brand-100">${h.channel}</span>
+                        <div class="text-slate-400 mt-1">${h.date}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function saveReminderSettings() {
+            state.remindersConfig.enabled = document.getElementById('rem-enabled').checked;
+            state.remindersConfig.delay1 = parseInt(document.getElementById('rem-delay1').value, 10) || 3;
+            state.remindersConfig.delay2 = parseInt(document.getElementById('rem-delay2').value, 10) || 7;
+            state.remindersConfig.channel = document.getElementById('rem-channel').value;
+            saveState();
+            showToast("Règles de relance enregistrées.", 'info');
+        }
+        function sendReminder(id) {
+            const d = state.dossiers.find(x => x.id === id);
+            if (!d) return;
+            const missing = d.pieces.filter(p => p.required && (p.status === 'manquant' || p.status === 'rejete')).length;
+            if (missing === 0) {
+                showToast(`Aucune pièce obligatoire manquante pour ${d.client}.`, 'info');
+                return;
+            }
+            const date = nowFR();
+            d.lastReminder = date;
+            d.remindersCount += 1;
+            const note = `Relance manuelle (${missing} pièce(s) obligatoire(s) restante(s))`;
+            addAudit(d, "Relance", `${state.remindersConfig.channel} envoyé — ${missing} pièce(s) restante(s).`);
+            state.reminderHistory.unshift({ date, dossierId: d.id, client: d.client, channel: state.remindersConfig.channel, note });
+            saveState();
+            renderDashboard();
+            if (activeDetailId === id) openDetailModal(id);
+            showToast(`Relance ${state.remindersConfig.channel} simulée pour ${d.client}.`, 'success');
+        }
+        function runBulkReminderSimulation() {
+            let count = 0;
+            state.dossiers.forEach(d => {
+                const missing = d.pieces.filter(p => p.required && (p.status === 'manquant' || p.status === 'rejete')).length;
+                if (missing > 0) {
+                    const date = nowFR();
+                    d.lastReminder = date;
+                    d.remindersCount += 1;
+                    const note = `Vague auto J+${state.remindersConfig.delay1} (${missing} pièce(s) restante(s))`;
+                    addAudit(d, "Relance auto", note);
+                    state.reminderHistory.unshift({ date, dossierId: d.id, client: d.client, channel: state.remindersConfig.channel, note });
+                    count++;
+                }
+            });
+            saveState();
+            renderRemindersView();
+            showToast(`${count} relance(s) simulée(s) et ajoutée(s) à l'historique.`, 'success');
+        }
+
+        // ==================== EXPORT PDF STRUCTURÉ ====================
+        function exportPDF(id) {
+            const d = state.dossiers.find(x => x.id === id);
+            if (!d) return;
+            const st = getDossierStats(d);
+            const rows = d.pieces.map(p => `
+                <tr style="border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:10px 8px;font-weight:600;">${p.label} ${p.required ? '' : '(optionnel)'}</td>
+                    <td style="padding:10px 8px;">${p.status.toUpperCase()}</td>
+                    <td style="padding:10px 8px;">${p.fileName || '—'}</td>
+                    <td style="padding:10px 8px;">${p.updatedAt || '—'}</td>
+                </tr>
+            `).join('');
+            const auditRows = d.audit.map(a => `
+                <li style="margin-bottom:4px;font-size:11px;color:#334155;">
+                    <strong>[${a.date}] ${a.action} :</strong> ${a.detail}
+                </li>
+            `).join('');
+
+            document.getElementById('print-section').innerHTML = `
+                <div style="font-family:Inter,sans-serif;color:#0f172a;max-width:820px;margin:0 auto;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0d9488;padding-bottom:14px;margin-bottom:20px;">
+                        <div>
+                            <h1 style="font-size:22px;font-weight:800;margin:0;color:#0d9488;">${state.settings.company}</h1>
+                            <p style="font-size:11px;color:#64748b;margin:3px 0 0 0;">${state.settings.siret} • ${state.settings.email} • ${state.settings.phone}</p>
+                        </div>
+                        <div style="text-align:right;font-size:12px;">
+                            <div><strong>Dossier :</strong> ${d.id}</div>
+                            <div><strong>Exporté le :</strong> ${nowFR()}</div>
+                        </div>
+                    </div>
+
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:20px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+                        <div><strong>Client :</strong> ${d.client}</div>
+                        <div><strong>Dispositif :</strong> ${d.dispositif}</div>
+                        <div><strong>Email :</strong> ${d.email}</div>
+                        <div><strong>Travaux :</strong> ${d.workType}</div>
+                        <div><strong>Téléphone :</strong> ${d.phone}</div>
+                        <div><strong>Occupation :</strong> ${d.occupancy}</div>
+                        <div><strong>Statut global :</strong> ${st.statusLabel} (${st.percent}%)</div>
+                        <div><strong>Conservation RGPD :</strong> ${state.settings.retention}</div>
+                    </div>
+
+                    <h2 style="font-size:14px;font-weight:700;margin:0 0 8px 0;">Sommaire des pièces justificatives</h2>
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:24px;">
+                        <thead>
+                            <tr style="background:#f1f5f9;border-bottom:2px solid #cbd5e1;">
+                                <th style="padding:8px;">Pièce</th>
+                                <th style="padding:8px;">Statut</th>
+                                <th style="padding:8px;">Fichier</th>
+                                <th style="padding:8px;">Horodatage</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+
+                    <h2 style="font-size:14px;font-weight:700;margin:0 0 8px 0;">Piste d'audit horodatée</h2>
+                    <ul style="padding-left:16px;margin:0 0 24px 0;">${auditRows}</ul>
+
+                    <div style="font-size:10px;color:#94a3b8;text-align:center;border-top:1px solid #e2e8f0;padding-top:10px;">
+                        Généré via DossierRénov (abonnement fixe 0% commission). Document destiné au suivi administratif.
+                    </div>
+                </div>
+            `;
+            setTimeout(() => window.print(), 200);
+        }
+
+        // ==================== PARAMÈTRES, SAUVEGARDE & RGPD ====================
+        function loadSettingsInputs() {
+            document.getElementById('set-company').value = state.settings.company;
+            document.getElementById('set-siret').value = state.settings.siret;
+            document.getElementById('set-email').value = state.settings.email;
+            document.getElementById('set-phone').value = state.settings.phone;
+        }
+        function saveSettingsFromInputs() {
+            if (document.getElementById('set-company')) {
+                state.settings.company = document.getElementById('set-company').value;
+                state.settings.siret = document.getElementById('set-siret').value;
+                state.settings.email = document.getElementById('set-email').value;
+                state.settings.phone = document.getElementById('set-phone').value;
+            }
+            if (document.getElementById('rgpd-retention')) {
+                state.settings.retention = document.getElementById('rgpd-retention').value;
+            }
+            saveState();
+        }
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dossierrenov-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Sauvegarde JSON téléchargée.", 'success');
+        }
+        function importBackupJSON(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed && Array.isArray(parsed.dossiers)) {
+                        state = parsed;
+                        activeClientId = state.dossiers[0]?.id || null;
+                        saveState();
+                        renderDashboard();
+                        loadSettingsInputs();
+                        showToast("Sauvegarde importée avec succès !", 'success');
+                    } else {
+                        showToast("Format JSON invalide.", 'error');
+                    }
+                } catch (e) {
+                    showToast("Erreur lors de la lecture du fichier JSON.", 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+        function resetDemoData() {
+            state = createDefaultState();
+            activeClientId = state.dossiers[0].id;
+            saveState();
+            renderDashboard();
+            loadSettingsInputs();
+            showToast("Dossiers de démonstration restaurés.", 'info');
+        }
+        function openPurgeModal() { document.getElementById('modal-purge').classList.remove('hidden'); }
+        function closePurgeModal() { document.getElementById('modal-purge').classList.add('hidden'); }
+        function executePurgeAll() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = createDefaultState();
+            state.dossiers = [];
+            state.reminderHistory = [];
+            activeClientId = null;
+            saveState();
+            closePurgeModal();
+            switchView('artisan');
+            showToast("Toutes les données locales ont été purgées (RGPD).", 'info');
+        }
+
+        // ==================== INIT ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDashboard();
+            loadSettingsInputs();
+        });
+    </script>
+</body>
+</html>
+```
